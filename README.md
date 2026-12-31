@@ -23,7 +23,7 @@ NTFS 权限修改工具（NPT）1.3.0.129，来自下载吧。
 - 所有软件版权归原作者所有，仅作个人备份，请在下载后 24 小时内删除。
 
 ## 直接下载（Releases）
-不想自己找文件的话，直接到 [Releases](https://github.com/vc68/pc-software-storage/releases) 页面下载：
+不想自己找文件的话，直接到 [Releases](https://github.com/vc68/pc-software-storage/releases) 页面下载。每个 Release 只挂一个 zip 整包，下一次解压即可：
 
 | 软件 | Release |
 | --- | --- |
