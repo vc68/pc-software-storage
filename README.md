@@ -21,3 +21,12 @@ NTFS 权限修改工具（NPT）1.3.0.129，来自下载吧。
 
 ## 说明
 - 所有软件版权归原作者所有，仅作个人备份，请在下载后 24 小时内删除。
+
+## 直接下载（Releases）
+不想自己找文件的话，直接到 [Releases](https://github.com/vc68/pc-software-storage/releases) 页面下载：
+
+| 软件 | Release |
+| --- | --- |
+| NTFS 权限修改工具 NPT 1.3.0.129 | [ntfs-permissions-tools-v1.3.0.129](https://github.com/vc68/pc-software-storage/releases/tag/ntfs-permissions-tools-v1.3.0.129) |
+| 系统免密登录 V3.33.1 | [windows-auto-login-v3.33.1](https://github.com/vc68/pc-software-storage/releases/tag/windows-auto-login-v3.33.1) |
+| 随机 MAC 地址生成器 | [random-mac-generator-v1.0](https://github.com/vc68/pc-software-storage/releases/tag/random-mac-generator-v1.0) |
