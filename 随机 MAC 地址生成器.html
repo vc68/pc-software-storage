@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>随机 MAC 地址生成器</title>
+<style>
+  :root{
+    --bg:#f4f6fa;
+    --card:#ffffff;
+    --border:#e4e8f0;
+    --border-strong:#d5dbe6;
+    --text:#0f172a;
+    --muted:#64748b;
+    --primary:#2563eb;
+    --primary-2:#4f46e5;
+    --ok:#059669;
+    --err:#dc2626;
+    --radius:16px;
+    --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1100px 500px at 12% -12%, #e8efff 0%, rgba(232,239,255,0) 62%),
+      radial-gradient(900px 460px at 92% 4%, #f3ebff 0%, rgba(243,235,255,0) 58%),
+      var(--bg);
+    color:var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-size:15px;
+    line-height:1.55;
+    padding:38px 18px 64px;
+  }
+  .wrap{ max-width:720px; margin:0 auto; }
+
+  /* ---------- header ---------- */
+  header{ margin-bottom:22px; }
+  .badge{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    color:#4338ca; background:#eef2ff; border:1px solid #e0e7ff;
+    padding:4px 10px; border-radius:999px; margin-bottom:12px;
+  }
+  .badge i{ width:6px; height:6px; border-radius:50%; background:#6366f1; display:block; }
+  h1{ font-size:26px; line-height:1.25; letter-spacing:-.02em; margin:0 0 6px; font-weight:750; }
+  .sub{ margin:0; color:var(--muted); font-size:14px; }
+
+  /* ---------- card ---------- */
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px;
+    margin-bottom:14px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04), 0 12px 28px -18px rgba(16,24,40,.22);
+  }
+  .label{
+    display:block; font-size:12px; font-weight:700; letter-spacing:.05em;
+    text-transform:uppercase; color:var(--muted); margin-bottom:9px;
+  }
+  .hint{ margin:9px 0 0; font-size:12.5px; color:var(--muted); }
+  .hint code{ font-family:var(--mono); font-size:12px; background:#f1f5f9; padding:1px 5px; border-radius:5px; }
+
+  /* ---------- input ---------- */
+  .field{ position:relative; }
+  input[type=text], select{
+    width:100%; height:46px; padding:0 14px;
+    font-family:var(--mono); font-size:15px; letter-spacing:.05em;
+    color:var(--text); background:#fbfcfe;
+    border:1px solid var(--border-strong); border-radius:11px;
+    outline:none; transition:border-color .15s, box-shadow .15s, background .15s;
+    appearance:none;
+  }
+  select{
+    font-family:inherit; font-size:14px; letter-spacing:0;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4.2 6 8.2l4-4' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat; background-position:right 13px center; padding-right:34px; cursor:pointer;
+  }
+  input[type=text]:focus, select:focus{
+    border-color:var(--primary); background:#fff;
+    box-shadow:0 0 0 3.5px rgba(37,99,235,.13);
+  }
+  input.invalid{ border-color:var(--err); background:#fff8f8; }
+  input.invalid:focus{ box-shadow:0 0 0 3.5px rgba(220,38,38,.12); }
+  .state{
+    display:flex; align-items:center; gap:6px; margin-top:8px;
+    font-size:12.5px; font-weight:600;
+  }
+  .state.ok{ color:var(--ok); }
+  .state.bad{ color:var(--err); }
+  .state span.dot{ width:6px; height:6px; border-radius:50%; background:currentColor; }
+
+  /* ---------- modes ---------- */
+  .modes{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .mode{
+    text-align:left; cursor:pointer; font:inherit; color:inherit;
+    background:#fbfcfe; border:1px solid var(--border-strong);
+    border-radius:12px; padding:11px 13px;
+    transition:all .15s;
+  }
+  .mode:hover{ border-color:#b9c4d6; background:#fff; }
+  .mode b{ display:block; font-size:13.5px; font-weight:700; margin-bottom:2px; }
+  .mode small{ display:block; font-size:11.5px; color:var(--muted); line-height:1.4; }
+  .mode.active{
+    border-color:var(--primary); background:#f4f8ff;
+    box-shadow:0 0 0 3px rgba(37,99,235,.09);
+  }
+  .mode.active b{ color:var(--primary); }
+
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  .switch{
+    display:flex; align-items:center; gap:10px; cursor:pointer;
+    margin-top:16px; font-size:13.5px; user-select:none; width:fit-content;
+  }
+  .switch input{ display:none; }
+  .track{
+    width:38px; height:22px; border-radius:999px; background:#cbd5e1;
+    position:relative; transition:background .18s; flex:none;
+  }
+  .track::after{
+    content:""; position:absolute; top:3px; left:3px;
+    width:16px; height:16px; border-radius:50%; background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .18s;
+  }
+  .switch input:checked + .track{ background:var(--primary); }
+  .switch input:checked + .track::after{ transform:translateX(16px); }
+
+  /* ---------- result ---------- */
+  .result-card{
+    background:linear-gradient(180deg,#fbfdff 0%, #ffffff 70%);
+    border-color:#dbe6fb;
+  }
+  .mac-big{
+    font-family:var(--mono);
+    font-size:clamp(20px, 5.4vw, 30px);
+    font-weight:600; letter-spacing:.045em;
+    text-align:center; color:#0b1220;
+    background:#f6f9ff; border:1px solid #e2ebfb; border-radius:12px;
+    padding:18px 12px; margin:4px 0 12px;
+    word-break:break-all; line-height:1.3;
+    user-select:all;
+  }
+  .mac-big.empty{ color:#b6c0cf; letter-spacing:.2em; font-weight:500; }
+  .tags{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:22px; margin-bottom:16px; }
+  .tag{
+    font-size:11px; font-weight:650; letter-spacing:.02em;
+    padding:3px 9px; border-radius:999px;
+    background:#f1f5f9; color:#475569; border:1px solid #e8edf5;
+  }
+  .tag.green{ background:#ecfdf5; color:#047857; border-color:#d1fae5; }
+  .tag.blue{ background:#eff6ff; color:#1d4ed8; border-color:#dbeafe; }
+  .tag.gray{ background:#f8fafc; color:#64748b; }
+
+  .actions{ display:grid; grid-template-columns:1.6fr 1fr; gap:10px; }
+  .btn{
+    height:46px; padding:0 16px; border-radius:11px; cursor:pointer;
+    font:inherit; font-size:14.5px; font-weight:650;
+    border:1px solid var(--border-strong); background:#fff; color:#334155;
+    transition:transform .08s, box-shadow .15s, background .15s, border-color .15s;
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    white-space:nowrap;
+  }
+  .btn:hover{ background:#f8fafc; border-color:#c3ccdb; }
+  .btn:active{ transform:scale(.985); }
+  .btn.primary{
+    border:none; color:#fff;
+    background:linear-gradient(135deg,#2563eb 0%, #4f46e5 100%);
+    box-shadow:0 8px 20px -10px rgba(37,99,235,.85), 0 1px 0 rgba(255,255,255,.25) inset;
+  }
+  .btn.primary:hover{ background:linear-gradient(135deg,#1d4ed8 0%, #4338ca 100%); }
+  .btn svg{ flex:none; }
+  .btn.flash{ background:#059669 !important; border-color:#059669 !important; color:#fff !important; }
+
+  /* ---------- list ---------- */
+  .list{ display:flex; flex-direction:column; gap:7px; }
+  .item{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px 9px 13px; border:1px solid var(--border);
+    border-radius:10px; background:#fbfcfe; transition:all .14s;
+  }
+  .item:hover{ background:#fff; border-color:#c9d5e8; }
+  .item .mono{
+    font-family:var(--mono); font-size:14px; letter-spacing:.045em;
+    flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .item .idx{
+    font-family:var(--mono); font-size:11px; color:#94a3b8;
+    width:20px; flex:none; text-align:right;
+  }
+  .item .time{ font-size:11px; color:#94a3b8; font-variant-numeric:tabular-nums; flex:none; }
+  .mini{
+    flex:none; height:30px; padding:0 11px; border-radius:8px; cursor:pointer;
+    font:inherit; font-size:12.5px; font-weight:650;
+    border:1px solid var(--border-strong); background:#fff; color:#475569;
+    transition:all .14s;
+  }
+  .mini:hover{ border-color:var(--primary); color:var(--primary); background:#f5f9ff; }
+  .mini:active{ transform:scale(.96); }
+
+  .card-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+  .card-head .label{ margin:0; }
+  .link{
+    background:none; border:none; cursor:pointer; font:inherit; font-size:12.5px;
+    font-weight:650; color:var(--muted); padding:3px 6px; border-radius:6px;
+  }
+  .link:hover{ color:var(--err); background:#fef2f2; }
+  .empty-note{ font-size:13px; color:#94a3b8; text-align:center; padding:14px 0; }
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%, 18px);
+    background:#0f172a; color:#fff; font-size:13.5px; font-weight:600;
+    padding:11px 18px; border-radius:11px; opacity:0; pointer-events:none;
+    transition:opacity .2s, transform .2s;
+    box-shadow:0 14px 34px -12px rgba(15,23,42,.6);
+    max-width:calc(100vw - 36px); text-align:center; z-index:99;
+  }
+  #toast.show{ opacity:1; transform:translate(-50%, 0); }
+  #toast.bad{ background:#b91c1c; }
+
+  footer{
+    margin-top:22px; text-align:center; font-size:11.5px; color:#94a3b8; line-height:1.7;
+  }
+  @media (max-width:560px){
+    body{ padding:26px 14px 52px; }
+    h1{ font-size:22px; }
+    .grid2{ grid-template-columns:1fr; }
+    .modes{ grid-template-columns:1fr; }
+    .actions{ grid-template-columns:1fr; }
+    .card{ padding:15px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge"><i></i>Network Tool</div>
+    <h1>随机 MAC 地址生成器</h1>
+    <p class="sub">为路由器生成可用的随机 MAC 地址，一键复制。</p>
+  </header>
+
+  <!-- 当前 MAC -->
+  <section class="card">
+    <label class="label" for="baseMac">你现在的 MAC 地址</label>
+    <div class="field">
+      <input id="baseMac" type="text" value="00-5C-C2-D6-82-13" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="state ok" id="baseState"><span class="dot"></span><span id="baseStateText">格式正确</span></div>
+    <p class="hint">
+      支持 <code>00-5C-C2-D6-82-13</code>、<code>00:5C:C2:D6:82:13</code>、<code>005C.C2D6.8213</code>、<code>005CC2D68213</code> 四种写法。
+    </p>
+  </section>
+
+  <!-- 选项 -->
+  <section class="card">
+    <div class="label">生成方式</div>
+    <div class="modes" id="modes">
+      <button type="button" class="mode active" data-mode="oui">
+        <b>保留厂商前缀</b>
+        <small>前 3 字节不动，只换后 3 字节 · 推荐</small>
+      </button>
+      <button type="button" class="mode" data-mode="full">
+        <b>完全随机</b>
+        <small>6 字节全随机，标记为本地管理地址</small>
+      </button>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label class="label" for="fmt">输出格式</label>
+        <select id="fmt">
+          <option value="dash" selected>AA-BB-CC-DD-EE-FF</option>
+          <option value="colon">AA:BB:CC:DD:EE:FF</option>
+          <option value="dot">AABB.CCDD.EEFF</option>
+          <option value="none">AABBCCDDEEFF</option>
+        </select>
+      </div>
+      <div>
+        <label class="label" for="count">生成数量</label>
+        <select id="count">
+          <option value="1" selected>1 个</option>
+          <option value="5">5 个</option>
+          <option value="10">10 个</option>
+          <option value="20">20 个</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="switch">
+      <input type="checkbox" id="upper" checked>
+      <span class="track"></span>
+      <span>使用大写字母</span>
+    </label>
+  </section>
+
+  <!-- 结果 -->
+  <section class="card result-card">
+    <div class="card-head">
+      <div class="label">最新结果</div>
+      <button class="link" id="regen" type="button">换一个 ⟳</button>
+    </div>
+    <div class="mac-big" id="bigMac">00-5C-C2-D6-82-13</div>
+    <div class="tags" id="bigTags"></div>
+    <div class="actions">
+      <button class="btn primary" id="genCopy" type="button">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M5.5 5.5V3.6c0-.6.5-1.1 1.1-1.1h6.3c.6 0 1.1.5 1.1 1.1v6.3c0 .6-.5 1.1-1.1 1.1H11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="2" y="5.5" width="8" height="8.5" rx="1.4" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span>生成并复制</span>
+      </button>
+      <button class="btn" id="copyOnly" type="button">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 5.5h10M3 9h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="1.8" y="1.8" width="12.4" height="12.4" rx="2.2" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span>仅复制</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 批量结果 -->
+  <section class="card" id="listCard" style="display:none">
+    <div class="card-head">
+      <div class="label">本次生成</div>
+      <button class="link" id="copyAll" type="button" style="color:#475569">复制全部</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- 历史 -->
+  <section class="card">
+    <div class="card-head">
+      <div class="label">历史记录</div>
+      <button class="link" id="clearHis" type="button">清空</button>
+    </div>
+    <div class="list" id="history"></div>
+  </section>
+
+  <footer>
+    提示：地址的第二位为 <b>2 / 6 / A / E</b> 表示本地管理地址，不会与真实厂商冲突。<br>
+    生成的地址仅用于网络设备调试或隐私保护，请遵守当地法规与网络服务条款。
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(s){ return document.querySelector(s); };
+
+  var state = {
+    mode: "oui",
+    fmt: "dash",
+    upper: true,
+    count: 1,
+    latest: null,     // { bytes: [6], mac: "..." }
+    batch: [],        // 本次生成的全部结果
+    history: []       // [{ mac, ts }]
+  };
+
+  var baseInput = $("#baseMac");
+  var baseState = $("#baseState");
+  var baseStateText = $("#baseStateText");
+  var bigMac = $("#bigMac");
+  var bigTags = $("#bigTags");
+  var listEl = $("#list");
+  var listCard = $("#listCard");
+  var historyEl = $("#history");
+  var HIS_KEY = "mac-gen-history-v1";
+  var HIS_MAX = 50;
+
+  /* ---------- 工具 ---------- */
+
+  function parseMac(str){
+    if(!str) return null;
+    var clean = String(str).replace(/[\s:\-\._]/g, "");
+    if(!/^[0-9a-fA-F]{12}$/.test(clean)) return null;
+    var bytes = [];
+    for(var i = 0; i < 12; i += 2){
+      bytes.push(parseInt(clean.substr(i, 2), 16));
+    }
+    return bytes;
+  }
+
+  function hex2(b){ return (b < 16 ? "0" : "") + b.toString(16); }
+
+  function format(bytes){
+    var parts = bytes.map(hex2), s;
+    if(state.fmt === "colon"){
+      s = parts.join(":");
+    } else if(state.fmt === "dot"){
+      s = parts.slice(0, 2).join("") + "." + parts.slice(2, 4).join("") + "." + parts.slice(4, 6).join("");
+    } else if(state.fmt === "none"){
+      s = parts.join("");
+    } else {
+      s = parts.join("-");
+    }
+    return state.upper ? s.toUpperCase() : s.toLowerCase();
+  }
+
+  function randomBytes(n){
+    var a = new Uint8Array(n);
+    if(window.crypto && window.crypto.getRandomValues){
+      window.crypto.getRandomValues(a);
+    } else {
+      for(var i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+    }
+    return Array.prototype.slice.call(a);
+  }
+
+  function sameBytes(a, b){
+    if(!a || !b) return false;
+    for(var i = 0; i < 6; i++){ if(a[i] !== b[i]) return false; }
+    return true;
+  }
+
+  /* ---------- 复制 ---------- */
+
+  function fallbackCopy(text){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){
+      return false;
+    }
+  }
+
+  function copyText(text){
+    return new Promise(function(resolve){
+      if(navigator.clipboard && window.isSecureContext){
+        navigator.clipboard.writeText(text).then(function(){
+          resolve(true);
+        }).catch(function(){
+          resolve(fallbackCopy(text));
+        });
+      } else {
+        resolve(fallbackCopy(text));
+      }
+    });
+  }
+
+  var toastTimer = null;
+  function toast(msg, isBad){
+    var t = $("#toast");
+    t.textContent = msg;
+    t.className = isBad ? "show bad" : "show";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.className = isBad ? "bad" : ""; }, 1900);
+  }
+
+  /* ---------- 生成 ---------- */
+
+  function genOne(base, mode){
+    var rnd = randomBytes(3), out;
+    if(mode === "oui" && base){
+      out = [base[0], base[1], base[2], rnd[0], rnd[1], rnd[2]];
+    } else {
+      var full = randomBytes(6);
+      // bit0 = 0 单播；bit1 = 1 本地管理地址
+      full[0] = (full[0] & 0xFC) | 0x02;
+      out = full;
+    }
+    return out;
+  }
+
+  function generate(n){
+    var base = parseMac(baseInput.value);
+    if(state.mode === "oui" && !base){
+      baseInput.classList.add("invalid");
+      baseInput.focus();
+      toast("当前 MAC 格式不对，先修正一下", true);
+      return null;
+    }
+    var out = [];
+    for(var i = 0; i < n; i++){
+      var bytes, guard = 0;
+      do{
+        bytes = genOne(base, state.mode);
+        guard++;
+      } while(base && guard < 30 && sameBytes(bytes, base));
+      out.push({ bytes: bytes, mac: format(bytes) });
+    }
+    return out;
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function renderTags(bytes){
+    if(!bytes){
+      bigTags.innerHTML = "";
+      return;
+    }
+    var b0 = bytes[0];
+    var tags = [];
+    tags.push('<span class="tag green">单播</span>');
+    if((b0 & 0x02) === 0x02){
+      tags.push('<span class="tag blue">本地管理</span>');
+    } else {
+      tags.push('<span class="tag gray">全局唯一 OUI</span>');
+    }
+    tags.push('<span class="tag">OUI ' + (bytes[0] < 16 ? "0" : "") + bytes[0].toString(16).toUpperCase()
+      + "-" + hex2(bytes[1]).toUpperCase() + "-" + hex2(bytes[2]).toUpperCase() + '</span>');
+    bigTags.innerHTML = tags.join("");
+  }
+
+  function setLatest(item){
+    state.latest = item;
+    if(item){
+      bigMac.textContent = item.mac;
+      bigMac.classList.remove("empty");
+      renderTags(item.bytes);
+    } else {
+      bigMac.textContent = "——";
+      bigMac.classList.add("empty");
+      renderTags(null);
+    }
+  }
+
+  function renderBatch(list){
+    state.batch = list || [];
+    if(!state.batch.length){
+      listCard.style.display = "none";
+      listEl.innerHTML = "";
+      return;
+    }
+    listCard.style.display = "";
+    var html = "";
+    for(var i = 0; i < state.batch.length; i++){
+      html += '<div class="item">'
+        + '<span class="idx">' + (i + 1) + '</span>'
+        + '<span class="mono">' + state.batch[i].mac + '</span>'
+        + '<button class="mini" type="button" data-copy="' + i + '">复制</button>'
+        + '</div>';
+    }
+    listEl.innerHTML = html;
+  }
+
+  function timeLabel(ts){
+    var d = new Date(ts);
+    var p = function(n){ return n < 10 ? "0" + n : "" + n; };
+    return p(d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  function renderHistory(){
+    if(!state.history.length){
+      historyEl.innerHTML = '<div class="empty-note">还没有记录，生成一个试试</div>';
+      return;
+    }
+    var html = "";
+    for(var i = 0; i < state.history.length; i++){
+      var it = state.history[i];
+      html += '<div class="item">'
+        + '<span class="mono">' + it.mac + '</span>'
+        + '<span class="time">' + timeLabel(it.ts) + '</span>'
+        + '<button class="mini" type="button" data-his="' + i + '">复制</button>'
+        + '</div>';
+    }
+    historyEl.innerHTML = html;
+  }
+
+  function saveHistory(){
+    try{ localStorage.setItem(HIS_KEY, JSON.stringify(state.history)); }catch(e){}
+  }
+
+  function loadHistory(){
+    try{
+      var raw = localStorage.getItem(HIS_KEY);
+      if(!raw) return [];
+      var arr = JSON.parse(raw);
+      if(!Array.isArray(arr)) return [];
+      return arr.filter(function(x){ return x && typeof x.mac === "string"; }).slice(0, HIS_MAX);
+    }catch(e){
+      return [];
+    }
+  }
+
+  function addHistory(list){
+    for(var i = list.length - 1; i >= 0; i--){
+      var mac = list[i].mac;
+      state.history = state.history.filter(function(x){ return x.mac !== mac; });
+      state.history.unshift({ mac: mac, ts: Date.now() });
+    }
+    if(state.history.length > HIS_MAX) state.history.length = HIS_MAX;
+    renderHistory();
+    saveHistory();
+  }
+
+  /* ---------- 校验当前 MAC ---------- */
+
+  function validateBase(){
+    var v = baseInput.value.trim();
+    if(!v){
+      baseInput.classList.remove("invalid");
+      baseState.className = "state bad";
+      baseStateText.textContent = "请输入当前 MAC，或改用「完全随机」";
+      return null;
+    }
+    var bytes = parseMac(v);
+    if(!bytes){
+      baseInput.classList.add("invalid");
+      baseState.className = "state bad";
+      baseStateText.textContent = "格式不对：需要 12 位十六进制字符";
+      return null;
+    }
+    baseInput.classList.remove("invalid");
+    baseState.className = "state ok";
+    var b0 = bytes[0];
+    var extra = "";
+    if((b0 & 0x01) === 0x01) extra = " · 注意这是多播地址";
+    else if((b0 & 0x02) === 0x02) extra = " · 本地管理地址";
+    else extra = " · 全局唯一地址";
+    baseStateText.textContent = "格式正确" + extra;
+    return bytes;
+  }
+
+  /* ---------- 动作 ---------- */
+
+  function doGenerateAndCopy(){
+    var list = generate(state.count);
+    if(!list) return;
+    setLatest(list[0]);
+    renderBatch(list);
+    addHistory(list);
+    copyText(list[0].mac).then(function(ok){
+      if(ok) toast("已复制 " + list[0].mac);
+      else toast("复制失败，请手动选中后复制", true);
+    });
+  }
+
+  function doRegen(){
+    var list = generate(state.count);
+    if(!list) return;
+    setLatest(list[0]);
+    renderBatch(list);
+    addHistory(list);
+  }
+
+  function doCopyLatest(){
+    if(!state.latest){
+      toast("还没有结果，先点「生成并复制」", true);
+      return;
+    }
+    copyText(state.latest.mac).then(function(ok){
+      if(ok) toast("已复制 " + state.latest.mac);
+      else toast("复制失败，请手动选中后复制", true);
+    });
+  }
+
+  /* ---------- 事件 ---------- */
+
+  baseInput.addEventListener("input", function(){
+    validateBase();
+    var b = parseMac(baseInput.value);
+    if(b && !state.batch.length) setLatest({ bytes: b, mac: format(b) });
+  });
+  baseInput.addEventListener("blur", validateBase);
+  baseInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){
+      e.preventDefault();
+      doGenerateAndCopy();
+    }
+  });
+
+  $("#modes").addEventListener("click", function(e){
+    var btn = e.target.closest(".mode");
+    if(!btn) return;
+    var all = this.querySelectorAll(".mode");
+    for(var i = 0; i < all.length; i++) all[i].classList.remove("active");
+    btn.classList.add("active");
+    state.mode = btn.getAttribute("data-mode");
+    validateBase();
+  });
+
+  $("#fmt").addEventListener("change", function(){
+    state.fmt = this.value;
+    // 已有结果同步换格式
+    if(state.latest) setLatest({ bytes: state.latest.bytes, mac: format(state.latest.bytes) });
+    if(state.batch.length){
+      var nb = state.batch.map(function(it){ return { bytes: it.bytes, mac: format(it.bytes) }; });
+      renderBatch(nb);
+    }
+  });
+
+  $("#count").addEventListener("change", function(){
+    state.count = parseInt(this.value, 10) || 1;
+  });
+
+  $("#upper").addEventListener("change", function(){
+    state.upper = this.checked;
+    if(state.latest) setLatest({ bytes: state.latest.bytes, mac: format(state.latest.bytes) });
+    if(state.batch.length){
+      var nb = state.batch.map(function(it){ return { bytes: it.bytes, mac: format(it.bytes) }; });
+      renderBatch(nb);
+    }
+  });
+
+  $("#genCopy").addEventListener("click", doGenerateAndCopy);
+  $("#regen").addEventListener("click", doRegen);
+  $("#copyOnly").addEventListener("click", doCopyLatest);
+
+  listEl.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-copy]");
+    if(!btn) return;
+    var item = state.batch[parseInt(btn.getAttribute("data-copy"), 10)];
+    if(!item) return;
+    setLatest(item);
+    copyText(item.mac).then(function(ok){
+      if(ok){
+        btn.textContent = "已复制";
+        btn.classList.add("flash");
+        setTimeout(function(){ btn.textContent = "复制"; btn.classList.remove("flash"); }, 1100);
+        toast("已复制 " + item.mac);
+      } else {
+        toast("复制失败，请手动选中后复制", true);
+      }
+    });
+  });
+
+  historyEl.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-his]");
+    if(!btn) return;
+    var item = state.history[parseInt(btn.getAttribute("data-his"), 10)];
+    if(!item) return;
+    var bytes = parseMac(item.mac);
+    if(bytes) setLatest({ bytes: bytes, mac: item.mac });
+    copyText(item.mac).then(function(ok){
+      toast(ok ? "已复制 " + item.mac : "复制失败，请手动选中后复制", !ok);
+    });
+  });
+
+  $("#copyAll").addEventListener("click", function(){
+    if(!state.batch.length) return;
+    var text = state.batch.map(function(x){ return x.mac; }).join("\n");
+    copyText(text).then(function(ok){
+      toast(ok ? "已复制 " + state.batch.length + " 个地址" : "复制失败", !ok);
+    });
+  });
+
+  $("#clearHis").addEventListener("click", function(){
+    if(!state.history.length){ toast("没有可清空的记录"); return; }
+    state.history = [];
+    renderHistory();
+    saveHistory();
+    toast("历史记录已清空");
+  });
+
+  document.addEventListener("keydown", function(e){
+    if(e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    if(e.code === "Space" || e.key === "Enter"){
+      e.preventDefault();
+      doGenerateAndCopy();
+    }
+  });
+
+  /* ---------- 初始化 ---------- */
+
+  var initBytes = validateBase();
+  if(initBytes){
+    setLatest({ bytes: initBytes, mac: format(initBytes) });
+  } else {
+    setLatest(null);
+  }
+  state.history = loadHistory();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
